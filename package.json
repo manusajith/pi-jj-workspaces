@@ -16,6 +16,9 @@
   "engines": {
     "node": ">=20"
   },
+  "exports": {
+    ".": "./extensions/jj-workspaces/index.ts"
+  },
   "files": [
     "extensions",
     "scripts",
