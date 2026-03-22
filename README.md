@@ -7,10 +7,11 @@ A pi package for creating, registering, listing, and inspecting `jj` workspaces 
 - creates new `jj` workspaces under a configurable workspace root
 - registers workspaces in the shared `pi-jj-shared` registry
 - keeps the current repo's workspace records in sync with live `jj` workspace data
+- can create a linked work item for a new workspace
 - shows current-workspace info using shared registry state
 - can archive workspace records in shared state
 
-This package is the workspace lifecycle layer for the broader `pi-jj-suite`.
+This package is the workspace lifecycle and task-binding layer for the broader `pi-jj-suite`.
 
 ## Install
 
@@ -34,6 +35,9 @@ Scan the current repo's `jj` workspaces and register or refresh them in the shar
 ### `/ws-new <name> [revision]`
 Create and register a new workspace.
 
+### `/ws-new-task <name> [revision]`
+Create and register a new workspace plus a linked work item.
+
 ### `/ws-list`
 List registered workspaces for the current repo.
 
@@ -52,12 +56,15 @@ Parameters:
 - `name`
 - `revision` (optional)
 - `cwd` (optional)
+- `createWorkItem` (optional)
+- `workItemTitle` (optional)
 
 ## Shared registry integration
 
 This package uses `pi-jj-shared` as the canonical state layer for:
 - repo registration
 - workspace records
+- linked work-item binding
 - workspace metadata refresh
 
 Live `jj` commands remain the source of truth for actual workspace topology, but this package writes normalized metadata into the shared suite registry.

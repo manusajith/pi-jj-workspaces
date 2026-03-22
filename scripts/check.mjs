@@ -31,6 +31,7 @@ function run(command, args) {
   "extensions/jj-workspaces/lib/jj.ts",
   "extensions/jj-workspaces/lib/naming.ts",
   "extensions/jj-workspaces/lib/shared.ts",
+  "extensions/jj-workspaces/lib/work-items.ts",
   "scripts/check.mjs",
 ].forEach(ensure);
 

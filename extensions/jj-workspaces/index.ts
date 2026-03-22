@@ -13,10 +13,12 @@ import {
 } from "./lib/jj.js";
 import { parseNameAndRevision, sanitizeWorkspaceName } from "./lib/naming.js";
 import { loadShared } from "./lib/shared.js";
+import { createLinkedWorkItem } from "./lib/work-items.js";
 
 interface CreateResult {
   repoId: string;
   workspaceId: string;
+  workItemId?: string;
   workspaceName: string;
   workspacePath: string;
   revision: string;
@@ -130,6 +132,8 @@ async function createAndRegisterWorkspace(options: {
   cwd: string;
   rawName: string;
   revision?: string;
+  createWorkItem?: boolean;
+  workItemTitle?: string;
 }): Promise<CreateResult> {
   const workspaceName = sanitizeWorkspaceName(options.rawName);
   if (!workspaceName) {
@@ -155,9 +159,22 @@ async function createAndRegisterWorkspace(options: {
     { source: "workspaces", processId: process.pid },
   );
 
+  let workItemId: string | undefined;
+  if (options.createWorkItem) {
+    const workItem = await createLinkedWorkItem({
+      cwd: options.cwd,
+      repoId: repo.id,
+      workspaceId: workspaceRecord.id,
+      title: options.workItemTitle?.trim() || options.rawName.trim(),
+      baseTarget: revision,
+    });
+    workItemId = workItem.id;
+  }
+
   return {
     repoId: repo.id,
     workspaceId: workspaceRecord.id,
+    workItemId,
     workspaceName,
     workspacePath: result.workspacePath,
     revision,
@@ -174,12 +191,16 @@ export default function jjWorkspacesExtension(pi: ExtensionAPI) {
       name: Type.String({ description: "Workspace name" }),
       revision: Type.Optional(Type.String({ description: "Base revision, default from config" })),
       cwd: Type.Optional(Type.String({ description: "Repository cwd. Defaults to current cwd." })),
+      createWorkItem: Type.Optional(Type.Boolean({ description: "Create a linked work item", default: false })),
+      workItemTitle: Type.Optional(Type.String({ description: "Optional linked work item title" })),
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const details = await createAndRegisterWorkspace({
         cwd: params.cwd ?? ctx.cwd,
         rawName: params.name,
         revision: params.revision,
+        createWorkItem: params.createWorkItem,
+        workItemTitle: params.workItemTitle,
       });
 
       return {
@@ -220,6 +241,27 @@ export default function jjWorkspacesExtension(pi: ExtensionAPI) {
         revision: parsed.revision,
       });
       ctx.ui.notify(`Created ${result.workspaceName}`, "success");
+      ctx.ui.setEditorText(`cd ${result.workspacePath}`);
+    },
+  });
+
+  pi.registerCommand("ws-new-task", {
+    description: "Create a new workspace and a linked work item: /ws-new-task <name> [revision]",
+    handler: async (args, ctx) => {
+      const parsed = parseNameAndRevision(args);
+      if (!parsed.name) {
+        ctx.ui.notify("Usage: /ws-new-task <name> [revision]", "error");
+        return;
+      }
+
+      const result = await createAndRegisterWorkspace({
+        cwd: ctx.cwd,
+        rawName: parsed.name,
+        revision: parsed.revision,
+        createWorkItem: true,
+        workItemTitle: parsed.name,
+      });
+      ctx.ui.notify(`Created ${result.workspaceName} and linked work item`, "success");
       ctx.ui.setEditorText(`cd ${result.workspacePath}`);
     },
   });
