@@ -101,6 +101,12 @@ npm run check
 npm run pack:dry-run
 ```
 
+If `pi-jj-shared` is not installed in a local source setup, you can optionally point at its library entrypoint:
+
+```bash
+export PI_JJ_SHARED_PATH=/path/to/pi-jj-shared/extensions/jj-shared/lib/index.ts
+```
+
 ## Notes
 
 - This package expects `jj` to be installed and available on your `PATH`.
