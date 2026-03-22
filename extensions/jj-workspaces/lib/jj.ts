@@ -8,6 +8,12 @@ export interface WorkspaceInfo {
   current: boolean;
 }
 
+export interface WorkspaceCreateResult {
+  repoRoot: string;
+  repoName: string;
+  workspacePath: string;
+}
+
 function runJj(args: string[], cwd: string): string {
   const result = spawnSync("jj", args, {
     cwd,
@@ -31,7 +37,7 @@ export function createWorkspace(
   workspaceRoot: string,
   workspaceName: string,
   revision: string,
-): { repoRoot: string; repoName: string; workspacePath: string } {
+): WorkspaceCreateResult {
   const repoRoot = getRepoRoot(cwd);
   const repoName = path.basename(repoRoot);
   const workspacePath = path.join(workspaceRoot, `${repoName}-${workspaceName}`);
@@ -68,4 +74,16 @@ export function listWorkspaces(cwd: string): WorkspaceInfo[] {
 
 export function currentWorkspaceName(cwd: string): string | null {
   return listWorkspaces(cwd).find((workspace) => workspace.current)?.name ?? null;
+}
+
+export function currentRevision(cwd: string): string {
+  return runJj(["log", "-r", "@", "--no-graph", "-T", "commit_id.short()"], cwd);
+}
+
+export function canonicalPath(input: string): string {
+  try {
+    return fs.realpathSync(input);
+  } catch {
+    return input;
+  }
 }

@@ -1,15 +1,16 @@
 # pi-jj-workspaces
 
-A pi package for creating, listing, and inspecting `jj` workspaces.
+A pi package for creating, registering, listing, and inspecting `jj` workspaces as first-class suite objects.
 
 ## What this package does today
 
 - creates new `jj` workspaces under a configurable workspace root
-- lists workspaces for the current repository
-- shows basic current-workspace information
-- exposes a tool the main agent can call for workspace creation
+- registers workspaces in the shared `pi-jj-shared` registry
+- keeps the current repo's workspace records in sync with live `jj` workspace data
+- shows current-workspace info using shared registry state
+- can archive workspace records in shared state
 
-This package is intended to grow into the workspace/task layer for the broader `pi-jj-suite`.
+This package is the workspace lifecycle layer for the broader `pi-jj-suite`.
 
 ## Install
 
@@ -27,24 +28,39 @@ pi install npm:pi-jj-workspaces
 
 ## Commands
 
+### `/ws-sync`
+Scan the current repo's `jj` workspaces and register or refresh them in the shared registry.
+
 ### `/ws-new <name> [revision]`
-Create a new workspace and insert a `cd <path>` helper into the editor.
+Create and register a new workspace.
 
 ### `/ws-list`
-Insert the current repo's workspace list into the editor.
+List registered workspaces for the current repo.
 
 ### `/ws-info`
-Insert details about the current workspace into the editor.
+Show current workspace details from shared registry state.
+
+### `/ws-archive <name>`
+Archive a registered workspace record in shared state.
 
 ## Tool
 
 ### `jj_workspace_create`
-Create a new workspace programmatically.
+Create and register a new workspace programmatically.
 
 Parameters:
 - `name`
 - `revision` (optional)
 - `cwd` (optional)
+
+## Shared registry integration
+
+This package uses `pi-jj-shared` as the canonical state layer for:
+- repo registration
+- workspace records
+- workspace metadata refresh
+
+Live `jj` commands remain the source of truth for actual workspace topology, but this package writes normalized metadata into the shared suite registry.
 
 ## Config
 
@@ -80,6 +96,6 @@ npm run pack:dry-run
 
 ## Notes
 
-- This is an MVP workspace package, not the full suite implementation yet.
-- It expects `jj` to be installed and available on your `PATH`.
-- It intentionally focuses on workspace lifecycle, not background agents or review flows.
+- This package expects `jj` to be installed and available on your `PATH`.
+- It depends on `pi-jj-shared` for canonical suite state.
+- It intentionally focuses on workspace lifecycle first; work-item binding is layered on top of this foundation.
